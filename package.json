@@ -8,7 +8,9 @@
     "backend": "npm --prefix backend run dev",
     "build": "npm --prefix frontend run build",
     "start": "npm --prefix backend start",
-    "install-all": "npm --prefix frontend install && npm --prefix backend install"
+    "install-all": "npm --prefix frontend install && npm --prefix backend install",
+    "check": "npm run check:backend && npm run build",
+    "check:backend": "node --check backend/index.js && node --check backend/api/scrape.js && node --check backend/api/media-proxy.js && node --check backend/server/mediaProxy.js && node --check backend/server/scrapeMedia.js"
   },
   "devDependencies": {
     "concurrently": "^8.2.0"
