@@ -30,6 +30,7 @@ function App() {
                             <Route path="/movie/:id" element={<MovieDetails />} />
                             <Route path="/tv/:id" element={<TvShowDetails />} />
                             <Route path="/person/:id" element={<PersonDetails />} />
+                            <Route path="*" element={<NotFound />} />
                         </Routes>
                     </Suspense>
                 </Router>
@@ -37,6 +38,15 @@ function App() {
             <Analytics />
             <SpeedInsights />
         </div>
+    );
+}
+
+function NotFound() {
+    return (
+        <main style={{ padding: "6rem 2rem", color: "#fff", textAlign: "center" }}>
+            <h1>Page not found</h1>
+            <p>The page you requested does not exist.</p>
+        </main>
     );
 }
 

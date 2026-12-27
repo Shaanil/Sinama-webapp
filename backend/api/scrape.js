@@ -12,6 +12,10 @@ module.exports = async function handler(req, res) {
     }
 
     const { title, type, seasonNumber, episodeNumber } = req.query;
+    if (!title || !type || (type !== "movie" && type !== "show")) {
+        res.status(400).json({ error: "title and a supported type are required" });
+        return;
+    }
     const mediaContext = type === "movie" ? `Movie: ${title}` : `Show: ${title} (S${seasonNumber}E${episodeNumber})`;
     
     console.log(`🔍 [Scraper] Initiating fetch for ${mediaContext}`);
