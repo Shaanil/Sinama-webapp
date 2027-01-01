@@ -31,19 +31,8 @@ const movieRows = [
     },
 ];
 
-function getTrailerKey(data) {
-    return data?.results?.find((video) => (
-        video.site === "YouTube" && ["Trailer", "Teaser"].includes(video.type)
-    ))?.key || "";
-}
-
-function getYouTubeBackgroundUrl(key) {
-    return `https://www.youtube.com/embed/${key}?autoplay=1&mute=1&controls=0&loop=1&playlist=${key}&modestbranding=1&rel=0&playsinline=1`;
-}
-
 export default function Home() {
     const [heroMovie, setHeroMovie] = useState(null);
-    const [heroTrailerKey, setHeroTrailerKey] = useState("");
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -54,35 +43,13 @@ export default function Home() {
         });
     }, []);
 
-    useEffect(() => {
-        if (!heroMovie?.id) {
-            setHeroTrailerKey("");
-            return;
-        }
-
-        fetchMovies(`/movie/${heroMovie.id}/videos`).then((data) => {
-            setHeroTrailerKey(getTrailerKey(data));
-        });
-    }, [heroMovie?.id]);
-
     return (
         <div className="home-page">
             {heroMovie && (
                 <div
                     className="home-hero"
-                    style={{ backgroundImage: heroTrailerKey ? "none" : `url(${getImage(heroMovie.backdrop_path, 'original')})` }}
+                    style={{ backgroundImage: `url(${getImage(heroMovie.backdrop_path, 'original')})` }}
                 >
-                    {heroTrailerKey && (
-                        <div className="home-hero-media" aria-hidden="true">
-                            <iframe
-                                src={getYouTubeBackgroundUrl(heroTrailerKey)}
-                                title={`${heroMovie.title} background trailer`}
-                                frameBorder="0"
-                                allow="autoplay; encrypted-media; picture-in-picture"
-                                referrerPolicy="strict-origin-when-cross-origin"
-                            />
-                        </div>
-                    )}
                     <div className="home-hero-overlay"></div>
                     <div className="home-hero-content">
                         <p className="hero-kicker">Now Curating</p>
@@ -110,7 +77,7 @@ export default function Home() {
                         <div className="home-hero-atmosphere">
                             <div className="atmosphere-pill">
                                 <span>Featured Motion</span>
-                                <strong>{heroTrailerKey ? "Trailer motion is playing quietly in the background." : "A strong visual pick, curated to set the tone instantly."}</strong>
+                                <strong>A strong visual pick, curated to set the tone instantly.</strong>
                             </div>
                         </div>
                     </div>

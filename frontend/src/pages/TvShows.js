@@ -31,19 +31,8 @@ const tvRows = [
     },
 ];
 
-function getTrailerKey(data) {
-    return data?.results?.find((video) => (
-        video.site === "YouTube" && ["Trailer", "Teaser"].includes(video.type)
-    ))?.key || "";
-}
-
-function getYouTubeBackgroundUrl(key) {
-    return `https://www.youtube.com/embed/${key}?autoplay=1&mute=1&controls=0&loop=1&playlist=${key}&modestbranding=1&rel=0&playsinline=1`;
-}
-
 export default function TvShows() {
     const [heroShow, setHeroShow] = useState(null);
-    const [heroTrailerKey, setHeroTrailerKey] = useState("");
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -54,35 +43,13 @@ export default function TvShows() {
         });
     }, []);
 
-    useEffect(() => {
-        if (!heroShow?.id) {
-            setHeroTrailerKey("");
-            return;
-        }
-
-        fetchMovies(`/tv/${heroShow.id}/videos`).then((data) => {
-            setHeroTrailerKey(getTrailerKey(data));
-        });
-    }, [heroShow?.id]);
-
     return (
         <div className="home-page">
             {heroShow && (
                 <div
                     className="home-hero"
-                    style={{ backgroundImage: heroTrailerKey ? "none" : `url(${getImage(heroShow.backdrop_path, 'original')})` }}
+                    style={{ backgroundImage: `url(${getImage(heroShow.backdrop_path, 'original')})` }}
                 >
-                    {heroTrailerKey && (
-                        <div className="home-hero-media" aria-hidden="true">
-                            <iframe
-                                src={getYouTubeBackgroundUrl(heroTrailerKey)}
-                                title={`${heroShow.name} background trailer`}
-                                frameBorder="0"
-                                allow="autoplay; encrypted-media; picture-in-picture"
-                                referrerPolicy="strict-origin-when-cross-origin"
-                            />
-                        </div>
-                    )}
                     <div className="home-hero-overlay"></div>
                     <div className="home-hero-content">
                         <p className="hero-kicker">Series Spotlight</p>
@@ -110,7 +77,7 @@ export default function TvShows() {
                         <div className="home-hero-atmosphere">
                             <div className="atmosphere-pill">
                                 <span>Series Motion</span>
-                                <strong>{heroTrailerKey ? "Muted motion is running behind the artwork for a livelier entry." : "Episode arcs, long-form hooks, and lean-back discovery."}</strong>
+                                <strong>Episode arcs, long-form hooks, and lean-back discovery.</strong>
                             </div>
                         </div>
                     </div>
