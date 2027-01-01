@@ -46,6 +46,8 @@ export default function DirectVideoPlayer({ stream, poster, title }) {
     }, [selectedQuality, stream]);
 
     useEffect(() => {
+        setError(false);
+        setIsLoading(true);
         setSelectedQuality(stream?.type === "file" ? stream.quality : "auto");
         setHlsLevels([]);
     }, [stream]);
@@ -139,8 +141,17 @@ export default function DirectVideoPlayer({ stream, poster, title }) {
 
     useEffect(() => {
         document.addEventListener("mousemove", triggerControls);
-        return () => document.removeEventListener("mousemove", triggerControls);
+        return () => {
+            if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+            document.removeEventListener("mousemove", triggerControls);
+        };
     }, [triggerControls]);
+
+    useEffect(() => {
+        const handleFullscreenChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+        document.addEventListener("fullscreenchange", handleFullscreenChange);
+        return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
+    }, []);
 
     const fileQualityOptions = stream?.type === "file" ? Object.keys(stream.qualities || {}) : [];
 

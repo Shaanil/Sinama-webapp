@@ -3,11 +3,11 @@ import React from "react";
 class ErrorBoundary extends React.Component {
     constructor(props) {
         super(props);
-        this.state = { hasError: false };
+        this.state = { hasError: false, error: null };
     }
 
     static getDerivedStateFromError(error) {
-        return { hasError: true };
+        return { hasError: true, error };
     }
 
     componentDidCatch(error, errorInfo) {
@@ -19,9 +19,9 @@ class ErrorBoundary extends React.Component {
             return (
                 <div style={{ padding: "2rem", textAlign: "center", color: "#fff" }}>
                     <h2>Something went wrong.</h2>
-                    <p>Please refresh the page or try again later.</p>
+                    <p>We couldn’t load this page. Try again, or return to the home page.</p>
                     <button
-                        onClick={() => window.location.reload()}
+                        onClick={() => this.setState({ hasError: false, error: null })}
                         style={{
                             marginTop: "1rem",
                             padding: "0.5rem 1rem",
@@ -32,7 +32,13 @@ class ErrorBoundary extends React.Component {
                             cursor: "pointer"
                         }}
                     >
-                        Refresh Page
+                        Try Again
+                    </button>
+                    <button
+                        onClick={() => { window.location.href = "/"; }}
+                        style={{ marginTop: "1rem", marginLeft: "0.75rem", padding: "0.5rem 1rem", background: "transparent", color: "#fff", border: "1px solid #777", borderRadius: "4px", cursor: "pointer" }}
+                    >
+                        Go Home
                     </button>
                 </div>
             );
