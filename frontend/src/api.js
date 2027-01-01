@@ -3,26 +3,35 @@ const BASE_URL = "https://api.themoviedb.org/3";
 const IMAGE_BASE_URL = "https://image.tmdb.org/t/p";
 const FALLBACK_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 600'%3E%3Crect width='400' height='600' fill='%23222222'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23999' font-family='Arial,sans-serif' font-size='28'%3ENo Image%3C/text%3E%3C/svg%3E";
 const REQUEST_TIMEOUT_MS = 15_000;
-const TRENDING_CACHE_TTL_MS = 15 * 60 * 1000;
-const TRENDING_CACHE_KEY_PREFIX = "sinama:tmdb:trending:";
-const TRENDING_ENDPOINTS = new Set([
-    "/trending/movie/week",
-    "/trending/tv/week",
-]);
+const CACHE_KEY_PREFIX = "sinama:tmdb:v1:";
 const inFlightRequests = new Map();
 
-function getTrendingCache(endpoint) {
-    if (!TRENDING_ENDPOINTS.has(endpoint) || typeof window === "undefined") {
-        return null;
+function getCacheTtl(endpoint) {
+    if (endpoint.startsWith("/search/")) return 5 * 60 * 1000;
+    if (endpoint.startsWith("/trending/")) return 15 * 60 * 1000;
+    if (endpoint.includes("/videos")) return 24 * 60 * 60 * 1000;
+    if (endpoint.includes("/season/")) return 12 * 60 * 60 * 1000;
+    if (endpoint.endsWith("/credits") || endpoint.endsWith("/recommendations")) return 6 * 60 * 60 * 1000;
+    if (["/movie/popular", "/movie/top_rated", "/movie/upcoming", "/tv/popular", "/tv/top_rated", "/tv/on_the_air"].includes(endpoint)) {
+        return 30 * 60 * 1000;
     }
+    return 6 * 60 * 60 * 1000;
+}
+
+function getCacheKey(endpoint, params) {
+    return `${CACHE_KEY_PREFIX}${endpoint}:${JSON.stringify(params)}`;
+}
+
+function getCachedResponse(cacheKey, ttl) {
+    if (typeof window === "undefined") return null;
 
     try {
-        const cached = window.sessionStorage.getItem(`${TRENDING_CACHE_KEY_PREFIX}${endpoint}`);
+        const cached = window.sessionStorage.getItem(cacheKey);
         if (!cached) return null;
 
         const parsed = JSON.parse(cached);
-        if (!parsed.timestamp || Date.now() - parsed.timestamp >= TRENDING_CACHE_TTL_MS) {
-            window.sessionStorage.removeItem(`${TRENDING_CACHE_KEY_PREFIX}${endpoint}`);
+        if (!parsed.timestamp || Date.now() - parsed.timestamp >= ttl) {
+            window.sessionStorage.removeItem(cacheKey);
             return null;
         }
 
@@ -32,16 +41,11 @@ function getTrendingCache(endpoint) {
     }
 }
 
-function setTrendingCache(endpoint, data) {
-    if (!TRENDING_ENDPOINTS.has(endpoint) || typeof window === "undefined") {
-        return;
-    }
+function setCachedResponse(cacheKey, data) {
+    if (typeof window === "undefined") return;
 
     try {
-        window.sessionStorage.setItem(
-            `${TRENDING_CACHE_KEY_PREFIX}${endpoint}`,
-            JSON.stringify({ data, timestamp: Date.now() }),
-        );
+        window.sessionStorage.setItem(cacheKey, JSON.stringify({ data, timestamp: Date.now() }));
     } catch {
         // Storage can be unavailable or full; the network response still works.
     }
@@ -87,13 +91,14 @@ export async function fetchTmdb(endpoint, params = {}) {
     }
 }
 
-export async function fetchMovies(endpoint, params = {}) {
-    const cachedTrending = getTrendingCache(endpoint);
-    if (cachedTrending) {
-        return cachedTrending;
+async function fetchCachedTmdb(endpoint, params = {}) {
+    const cacheKey = getCacheKey(endpoint, params);
+    const cachedResponse = getCachedResponse(cacheKey, getCacheTtl(endpoint));
+    if (cachedResponse) {
+        return cachedResponse;
     }
 
-    const requestKey = `${endpoint}:${JSON.stringify(params)}`;
+    const requestKey = cacheKey;
     if (inFlightRequests.has(requestKey)) {
         return inFlightRequests.get(requestKey);
     }
@@ -101,13 +106,8 @@ export async function fetchMovies(endpoint, params = {}) {
     const request = (async () => {
         try {
             const data = await fetchTmdb(endpoint, params);
-            if (TRENDING_ENDPOINTS.has(endpoint) && data?.results?.length) {
-                setTrendingCache(endpoint, data);
-            }
+            setCachedResponse(cacheKey, data);
             return data;
-        } catch (error) {
-            console.error("Failed to fetch TMDB data:", error);
-            return { results: [], cast: [], crew: [], genres: [], seasons: [], episodes: [] };
         } finally {
             inFlightRequests.delete(requestKey);
         }
@@ -117,10 +117,19 @@ export async function fetchMovies(endpoint, params = {}) {
     return request;
 }
 
+export async function fetchMovies(endpoint, params = {}) {
+    try {
+        return await fetchCachedTmdb(endpoint, params);
+    } catch (error) {
+        console.error("Failed to fetch TMDB data:", error);
+        return { results: [], cast: [], crew: [], genres: [], seasons: [], episodes: [] };
+    }
+}
+
 export async function searchMedia(query) {
     if (!query.trim()) return [];
 
-    const data = await fetchTmdb("/search/multi", { query });
+    const data = await fetchCachedTmdb("/search/multi", { query });
     return (data.results || []).filter(
         (item) => item.media_type === "movie" || item.media_type === "tv" || item.media_type === "person",
     );
