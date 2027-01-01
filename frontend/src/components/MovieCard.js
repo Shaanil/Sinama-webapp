@@ -13,7 +13,12 @@ export default function MovieCard({ movie, type = "movie" }) {
     return (
         <Link to={`/${resolvedType}/${movie.id}`} className="movie-card-link">
             <div className="movie-card">
-                <img src={getImage(imagePath)} alt={title} />
+                <img
+                    src={getImage(imagePath, "w342")}
+                    alt={title}
+                    loading="lazy"
+                    decoding="async"
+                />
                 <div className="overlay">
                     <h3>{title}</h3>
                     <p>{resolvedType === "person" ? "Person" : `⭐ ${movie.vote_average ? movie.vote_average.toFixed(1) : "N/A"}`}</p>

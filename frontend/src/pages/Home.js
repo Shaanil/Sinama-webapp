@@ -48,7 +48,7 @@ export default function Home() {
             {heroMovie && (
                 <div
                     className="home-hero"
-                    style={{ backgroundImage: `url(${getImage(heroMovie.backdrop_path, 'original')})` }}
+                    style={{ backgroundImage: `url(${getImage(heroMovie.backdrop_path, 'w1280')})` }}
                 >
                     <div className="home-hero-overlay"></div>
                     <div className="home-hero-content">

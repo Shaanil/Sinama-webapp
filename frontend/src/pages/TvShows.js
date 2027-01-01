@@ -48,7 +48,7 @@ export default function TvShows() {
             {heroShow && (
                 <div
                     className="home-hero"
-                    style={{ backgroundImage: `url(${getImage(heroShow.backdrop_path, 'original')})` }}
+                    style={{ backgroundImage: `url(${getImage(heroShow.backdrop_path, 'w1280')})` }}
                 >
                     <div className="home-hero-overlay"></div>
                     <div className="home-hero-content">
